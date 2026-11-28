@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+WORK_DIR="${WORK_DIR:-$ROOT_DIR/immortalwrt}"
+IMMORTALWRT_REPO="${IMMORTALWRT_REPO:-https://github.com/immortalwrt/immortalwrt.git}"
+IMMORTALWRT_BRANCH="${IMMORTALWRT_BRANCH:-openwrt-25.12}"
+QMODEM_REPO="${QMODEM_REPO:-https://github.com/FUjr/QModem.git}"
+QMODEM_REF="${QMODEM_REF:-main}"
+VARIANT="${VARIANT:-lite}"
+
+echo "==> Preparing ImmortalWrt ($IMMORTALWRT_BRANCH) + QModem ($QMODEM_REF) in $WORK_DIR"
+
+if [ -d "$WORK_DIR/.git" ]; then
+  git -C "$WORK_DIR" fetch origin "$IMMORTALWRT_BRANCH" --depth=1
+  git -C "$WORK_DIR" checkout -B "$IMMORTALWRT_BRANCH" FETCH_HEAD
+  git -C "$WORK_DIR" reset --hard FETCH_HEAD
+  git -C "$WORK_DIR" clean -fd
+else
+  mkdir -p "$(dirname "$WORK_DIR")"
+  git clone --depth=1 --single-branch --branch "$IMMORTALWRT_BRANCH" "$IMMORTALWRT_REPO" "$WORK_DIR"
+fi
+
+cd "$WORK_DIR"
+
+# On GitHub Actions runners (outside China), drop China mirrors to avoid download stalls.
+if [ "${GITHUB_ACTIONS:-false}" = "true" ] && [ -f scripts/projectsmirrors.json ]; then
+  jq 'walk(if type == "array" then map(select(test("cn|china|tuna|ustc|aliyun|tencent|bfsu|nju"; "i") | not)) else . end)' \
+    scripts/projectsmirrors.json > scripts/projectsmirrors.json.tmp \
+    && mv scripts/projectsmirrors.json.tmp scripts/projectsmirrors.json
+fi
+
+# Configure feeds: official defaults + FUjr/QModem only.
+cp feeds.conf.default feeds.conf
+printf '\nsrc-git qmodem %s;%s\n' "$QMODEM_REPO" "$QMODEM_REF" >> feeds.conf
+
+./scripts/feeds update -a
+./scripts/feeds install -a
+./scripts/feeds install -a -f -p qmodem
+
+# Safety net: disable Rust CI LLVM prebuilt download if any custom package pulls rust/host.
+if [ -f feeds/packages/lang/rust/Makefile ]; then
+  sed -i 's/download-ci-llvm=true/download-ci-llvm=false/g' feeds/packages/lang/rust/Makefile
+fi
+
+# Sync clean overlay files/ into build tree.
+rm -rf files
+cp -a "$ROOT_DIR/files" ./files
+chmod 0755 files/etc/uci-defaults/* files/etc/hotplug.d/iface/* 2>/dev/null || true
+
+# Record reproducible build provenance inside the image.
+REPO_HASH="$(git -C "$ROOT_DIR" rev-parse --short HEAD 2>/dev/null || echo unknown)"
+IMM_HASH="$(git rev-parse --short HEAD 2>/dev/null || echo unknown)"
+QMODEM_HASH="$(git -C feeds/qmodem rev-parse --short HEAD 2>/dev/null || echo unknown)"
+BUILD_DATE="$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
+
+cat > files/etc/m28c-build-info <<EOF
+BUILD_VARIANT='${VARIANT}'
+BUILD_DATE='${BUILD_DATE}'
+BUILDER_COMMIT='${REPO_HASH}'
+IMMORTALWRT_BRANCH='${IMMORTALWRT_BRANCH}'
+IMMORTALWRT_COMMIT='${IMM_HASH}'
+QMODEM_REF='${QMODEM_REF}'
+QMODEM_COMMIT='${QMODEM_HASH}'
+EOF
+
+echo "==> Prepare complete: ImmortalWrt=${IMM_HASH}, QModem=${QMODEM_HASH}"

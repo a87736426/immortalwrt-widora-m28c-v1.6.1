@@ -1,0 +1,20 @@
+# OpenWrt native board.d hook for Widora MangoPi M28C
+# Executed automatically by /bin/board_detect on first boot to populate
+# /etc/board.json before /bin/config_generate and /sbin/wifi config run.
+#
+# Why board.d instead of custom uci-defaults hacks:
+# - ImmortalWrt 25.12 mac80211.uc reads board.wlan.defaults directly and sets
+#   disabled='0' automatically when aic8800 triggers 10-wifi-detect hotplug.
+# - board_detect only runs when /etc/board.json does not exist, so user
+#   customizations are never overwritten across upgrades.
+
+. /lib/functions/uci-defaults.sh
+
+board_config_update
+
+ucidef_set_hostname "M28C"
+ucidef_set_timezone "CST-8"
+ucidef_set_country "CN"
+ucidef_set_wireless "all" "MangoPi-M28C" "psk2+ccmp" "12345678"
+
+board_config_flush

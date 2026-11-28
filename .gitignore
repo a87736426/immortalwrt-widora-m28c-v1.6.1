@@ -1,0 +1,13 @@
+# Build tree and artifacts
+immortalwrt/
+release_assets/
+build/
+dl/
+*.img
+*.img.gz
+*.log
+
+# Local private overrides (never commit secrets or personal configs)
+configs/local.config
+.env
+.DS_Store

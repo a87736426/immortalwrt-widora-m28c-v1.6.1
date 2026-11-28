@@ -1,0 +1,25 @@
+#!/bin/sh
+# Workaround for 5G cellular IPv6 prefix delegation on ImmortalWrt:
+# Some carriers hand out a /64 prefix on the cellular IPv6 interface where a
+# stale `unreachable <prefix>/64` route blocks downstream LAN IPv6 forwarding
+# until removed and odhcpd is restarted.
+
+[ "$ACTION" = "ifup" ] || exit 0
+case "$INTERFACE" in
+	lan|loopback|wan) exit 0 ;;
+esac
+
+# Only act on interfaces that actually carry an IPv6 prefix
+STATUS=$(ubus call "network.interface.${INTERFACE}" status 2>/dev/null) || exit 0
+PREFIX=$(echo "$STATUS" | jsonfilter -e '@["ipv6-prefix"][0].address' 2>/dev/null)
+MASK=$(echo "$STATUS" | jsonfilter -e '@["ipv6-prefix"][0].mask' 2>/dev/null)
+[ -n "$PREFIX" ] && [ -n "$MASK" ] || exit 0
+
+ROUTE="${PREFIX}/${MASK}"
+if ip -6 route show unreachable "$ROUTE" 2>/dev/null | grep -q "unreachable"; then
+	logger -t m28c-ipv6 "Removing stale unreachable route ${ROUTE} on ${INTERFACE} and restarting odhcpd"
+	ip -6 route del unreachable "$ROUTE" 2>/dev/null
+	/etc/init.d/odhcpd restart 2>/dev/null
+fi
+
+exit 0

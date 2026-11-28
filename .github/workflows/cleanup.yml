@@ -1,0 +1,38 @@
+name: Cleanup Caches and Old Pre-releases
+
+on:
+  schedule:
+    # Weekly cleanup every Saturday 04:00 Asia/Shanghai (Friday 20:00 UTC)
+    - cron: '0 20 * * 5'
+  workflow_dispatch:
+    inputs:
+      keep_releases:
+        description: 'Number of latest pre-releases to keep'
+        required: true
+        default: '5'
+        type: string
+
+permissions:
+  actions: write
+  contents: write
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      KEEP_RELEASES: ${{ inputs.keep_releases || '5' }}
+    steps:
+      - name: Prune stale GitHub Actions caches (keep newest 4)
+        run: |
+          gh cache list --repo "${{ github.repository }}" --sort last_accessed_at --order desc --limit 100 --json id -q '.[4:][].id' \
+            | xargs -r -n1 gh cache delete --repo "${{ github.repository }}" || true
+
+      - name: Prune old pre-releases
+        run: |
+          tags=$(gh release list --repo "${{ github.repository }}" --limit 50 --json tagName,isPrerelease \
+            -q "[.[] | select(.isPrerelease == true) | .tagName][${KEEP_RELEASES}:][]")
+          for tag in $tags; do
+            echo "Deleting old prerelease: $tag"
+            gh release delete "$tag" --repo "${{ github.repository }}" --yes --cleanup-tag || true
+          done
