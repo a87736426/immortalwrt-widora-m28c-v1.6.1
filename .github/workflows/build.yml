@@ -263,6 +263,3 @@ jobs:
           make_latest: true
           files: |
             release_assets/*-squashfs-sysupgrade.img.gz
-            release_assets/*.manifest
-            release_assets/*.sha256
-            release_assets/*.build-info

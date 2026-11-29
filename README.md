@@ -37,7 +37,7 @@
 - **管理后台**：`http://192.168.1.1`（账号 `root`，首次开机无密码，请尽快设置密码）
 - **默认 Wi-Fi**：`MangoPi-M28C`（密码 `12345678`）
 
-1. 前往 [**Releases**](https://github.com/loveliveao/immortalwrt-widora-m28c-v1.6.1/releases/latest) 下载 `*-squashfs-sysupgrade.img.gz` 与对应 `.sha256` 校验文件。
+1. 前往 [**Releases**](https://github.com/loveliveao/immortalwrt-widora-m28c-v1.6.1/releases/latest) 下载对应版本的 `*-squashfs-sysupgrade.img.gz`（可对照发布页内附的 SHA-256 核对校验值）。
 2. 使用 [**balenaEtcher**](https://etcher.balena.io/) 将 `.img.gz` 直接写入 TF 卡（**请勿使用 Rufus**）。
 3. 插入 TF 卡，接入 Type-C 电源开机即可使用。
 
