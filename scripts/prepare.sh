@@ -38,6 +38,14 @@ printf '\nsrc-git qmodem %s;%s\n' "$QMODEM_REPO" "$QMODEM_REF" >> feeds.conf
 ./scripts/feeds install -a
 ./scripts/feeds install -a -f -p qmodem
 
+# Install latest upstream LuCI themes (Argon, Vantage, Aurora) cleanly under package/custom-themes.
+rm -rf package/feeds/luci/luci-theme-argon package/custom-themes
+mkdir -p package/custom-themes
+git clone --depth=1 https://github.com/jerrykuku/luci-theme-argon.git package/custom-themes/luci-theme-argon
+git clone --depth=1 https://github.com/anothaDev/luci-theme-vantage.git package/custom-themes/vantage
+git clone --depth=1 https://github.com/eamonxg/luci-theme-aurora.git package/custom-themes/luci-theme-aurora
+git clone --depth=1 https://github.com/eamonxg/luci-app-aurora-config.git package/custom-themes/luci-app-aurora-config
+
 # Safety net: disable Rust CI LLVM prebuilt download if any custom package pulls rust/host.
 if [ -f feeds/packages/lang/rust/Makefile ]; then
   sed -i 's/download-ci-llvm=true/download-ci-llvm=false/g' feeds/packages/lang/rust/Makefile
@@ -52,6 +60,9 @@ chmod 0755 files/etc/uci-defaults/* files/etc/hotplug.d/iface/* 2>/dev/null || t
 REPO_HASH="$(git -C "$ROOT_DIR" rev-parse --short HEAD 2>/dev/null || echo unknown)"
 IMM_HASH="$(git rev-parse --short HEAD 2>/dev/null || echo unknown)"
 QMODEM_HASH="$(git -C feeds/qmodem rev-parse --short HEAD 2>/dev/null || echo unknown)"
+ARGON_HASH="$(git -C package/custom-themes/luci-theme-argon rev-parse --short HEAD 2>/dev/null || echo unknown)"
+VANTAGE_HASH="$(git -C package/custom-themes/vantage rev-parse --short HEAD 2>/dev/null || echo unknown)"
+AURORA_HASH="$(git -C package/custom-themes/luci-theme-aurora rev-parse --short HEAD 2>/dev/null || echo unknown)"
 BUILD_DATE="$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
 
 cat > files/etc/m28c-build-info <<EOF
@@ -62,6 +73,9 @@ IMMORTALWRT_BRANCH='${IMMORTALWRT_BRANCH}'
 IMMORTALWRT_COMMIT='${IMM_HASH}'
 QMODEM_REF='${QMODEM_REF}'
 QMODEM_COMMIT='${QMODEM_HASH}'
+THEME_ARGON_COMMIT='${ARGON_HASH}'
+THEME_VANTAGE_COMMIT='${VANTAGE_HASH}'
+THEME_AURORA_COMMIT='${AURORA_HASH}'
 EOF
 
 echo "==> Prepare complete: ImmortalWrt=${IMM_HASH}, QModem=${QMODEM_HASH}"

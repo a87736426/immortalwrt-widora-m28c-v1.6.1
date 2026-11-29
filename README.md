@@ -16,7 +16,7 @@
 
 | 变体 | 适用场景 | 主要内置软件 |
 |---|---|---|
-| **`lite`** | 精简稳定的日常 5G CPE | `QModem`（`qmi_wwan_q` + `luci-app-qmodem-next`）、`aic8800` Wi-Fi 6（`wpad-openssl`）、`kmod-hwmon-pwmfan`、`Tailscale`、`BBR` + `FullCone` + 软件流量分载、`Argon` 主题、`ttyd`、`UPnP`、`parted`/`lsblk` |
+| **`lite`** | 精简稳定的日常 5G CPE | `QModem`（`qmi_wwan_q` + `luci-app-qmodem-next`）、`aic8800` Wi-Fi 6（`wpad-openssl`）、`kmod-hwmon-pwmfan`、`Tailscale`、`BBR` + `FullCone` + 软件流量分载、三款最新上游主题（`Argon` / `Vantage` + 仪表盘 / `Aurora` + 配置页）、`ttyd`、`UPnP`、`parted`/`lsblk` |
 | **`full`** | 一步到位的全功能 5G 路由 | 包含 `lite` 全部内容 + `OpenClash`（官方 feed，已关闭 `RUBY_ENABLE_YJIT` 避免触发 Rust 宿主机编译）、`iperf3`、`tcpdump`、`mtr`、USB 3.0 存储与 `ext4`/`exfat`/`ntfs3`/`vfat` 自动挂载 |
 
 > 两个变体均仅输出 `squashfs-sysupgrade.img.gz`，rootfs 分区默认 **512 MiB**（支持恢复出厂与 overlayfs），使用 `apk` 包管理器。
@@ -89,6 +89,7 @@ VARIANT=lite bash scripts/verify.sh
 
 - 上游固件：[ImmortalWrt](https://github.com/immortalwrt/immortalwrt)
 - 5G 模组管理：[FUjr/QModem](https://github.com/FUjr/QModem)
+- LuCI 主题：[jerrykuku/luci-theme-argon](https://github.com/jerrykuku/luci-theme-argon)、[anothaDev/luci-theme-vantage](https://github.com/anothaDev/luci-theme-vantage)、[eamonxg/luci-theme-aurora](https://github.com/eamonxg/luci-theme-aurora)
 - 工程参考：[laozhoubuluo/immortalwrt-m28c-auto-build](https://github.com/laozhoubuluo/immortalwrt-m28c-auto-build)、[VIKINGYFY/OpenWRT-CI](https://github.com/VIKINGYFY/OpenWRT-CI)
 
 本项目构建脚本与配置采用 MIT 协议开源，固件按“现状（as-is）”提供。刷写第三方固件存在一定风险，请自行承担硬件与数据责任。

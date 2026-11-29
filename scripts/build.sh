@@ -99,6 +99,11 @@ require_enabled "CONFIG_PACKAGE_aic8800-sdio-firmware"
 require_enabled "CONFIG_PACKAGE_qmodem"
 require_enabled "CONFIG_PACKAGE_qmodem_INCLUDE_vendor-qmi-wwan"
 require_enabled "CONFIG_PACKAGE_kmod-qmi_wwan_q"
+require_enabled "CONFIG_PACKAGE_luci-theme-argon"
+require_enabled "CONFIG_PACKAGE_luci-theme-vantage"
+require_enabled "CONFIG_PACKAGE_luci-app-vantage"
+require_enabled "CONFIG_PACKAGE_luci-theme-aurora"
+require_enabled "CONFIG_PACKAGE_luci-app-aurora-config"
 
 # Never allow wwan/uqmi/luci-proto-qmi (they fight QModem for AT ports)
 require_disabled "CONFIG_PACKAGE_wwan"
