@@ -1,0 +1,19 @@
+#!/bin/sh
+# Keep M28C USB 3.0 root hub (1d6b/3/*), onboard GenesysLogic USB hub
+# (5e3/626/*, 5e3/610/*), and common 5G USB modems (Quectel/Fibocom/SIMCom/Huawei)
+# awake so Linux USB autosuspend does not stall cellular interfaces during idle periods.
+
+[ "$ACTION" = "add" ] || [ "$ACTION" = "bind" ] || exit 0
+[ "${DEVTYPE:-}" = "usb_device" ] || exit 0
+[ -n "${DEVPATH:-}" ] || exit 0
+
+SYS_CTRL="/sys${DEVPATH}/power/control"
+[ -w "$SYS_CTRL" ] || exit 0
+
+case "${PRODUCT:-}" in
+	1d6b/3/*|5e3/626/*|5e3/610/*|2c7c/*|2cb7/*|1e0e/*|12d1/*)
+		echo on > "$SYS_CTRL" 2>/dev/null || true
+		;;
+esac
+
+exit 0

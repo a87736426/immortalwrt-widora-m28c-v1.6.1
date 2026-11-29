@@ -119,6 +119,8 @@ check_sqfs_has 'lib/modules/.+/aic8800_fdrv\.ko$'
 check_sqfs_has 'lib/firmware/aic8800'
 check_sqfs_has 'etc/board\.d/99-m28c$'
 check_sqfs_has 'etc/uci-defaults/99-m28c-defaults$'
+check_sqfs_has 'etc/sysctl\.d/99-m28c-wwan0\.conf$'
+check_sqfs_has 'etc/hotplug\.d/usb/20-m28c-usb-wakeup$'
 check_sqfs_has 'etc/m28c-build-info$'
 
 echo "==> SquashFS content inspection PASSED ($(wc -l < "$SQFS_LIST") entries, $(wc -l < "$MANIFEST") packages)"

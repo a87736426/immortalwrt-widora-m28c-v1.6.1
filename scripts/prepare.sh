@@ -54,7 +54,7 @@ fi
 # Sync clean overlay files/ into build tree.
 rm -rf files
 cp -a "$ROOT_DIR/files" ./files
-chmod 0755 files/etc/uci-defaults/* files/etc/hotplug.d/iface/* 2>/dev/null || true
+chmod 0755 files/etc/uci-defaults/* files/etc/hotplug.d/iface/* files/etc/hotplug.d/usb/* 2>/dev/null || true
 
 # Record reproducible build provenance inside the image.
 REPO_HASH="$(git -C "$ROOT_DIR" rev-parse --short HEAD 2>/dev/null || echo unknown)"

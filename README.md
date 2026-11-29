@@ -76,7 +76,9 @@ VARIANT=lite bash scripts/verify.sh
 │   └── full.config                     # 全功能版附加软件包
 ├── files/etc/
 │   ├── board.d/99-m28c                 # OpenWrt 原生默认配置（主机名 / 时区 / 国家码 / Wi-Fi）
-│   ├── uci-defaults/99-m28c-defaults   # 极简幂等首启（清 404 distfeeds、关 PCIe 扫描、默认中文与主题）
+│   ├── sysctl.d/99-m28c-wwan0.conf     # 禁用 QMAP 父口 wwan0 无用 IPv6，消除内核 TX 超时刷屏
+│   ├── uci-defaults/99-m28c-defaults   # 极简幂等首启（清 404 distfeeds、关 PCIe 扫描与冲突分载）
+│   ├── hotplug.d/usb/20-m28c-usb-wakeup # 禁用 USB 3.0 根控制器、板载 Hub 与 5G 模组自动休眠
 │   └── hotplug.d/iface/99-m28c-ipv6    # 5G 蜂窝口 IPv6 unreachable 路由清理与 odhcpd 重载
 └── scripts/
     ├── install-deps.sh                 # Ubuntu 24.04 宿主编译依赖（含 python3-dev / pyelftools）
@@ -84,6 +86,16 @@ VARIANT=lite bash scripts/verify.sh
     ├── build.sh                        # 合并分层配置、defconfig、红线校验、编译与失败单线程重打日志
     └── verify.sh                       # 自动化镜像解压、SquashFS 内容与 Manifest 验收
 ```
+
+## 常见问题与真机实战经验
+
+- **使用游戏加速器（如 UU 加速器）或透明代理（OpenClash）出现跳 Ping / 丢包 / PS5 登录断流**：
+  - 在 `firewall4`（nftables）下，如果开启了 **软件/硬件流量分载（Flow Offloading）** 或 **FullCone NAT**，已建立的连接会走内核 fastpath 直接绕过 `mangle / fwmark` 策略路由，导致同一路游戏流量一半走加速隧道、一半走直连，进而引发严重抖动或断网。
+  - **本固件已默认关闭 `flow_offloading`、`flow_offloading_hw` 与 `fullcone`**（实测 RK3528 关闭后日常负载仍低于 `0.05`）；如果你手动开启过，请关闭并重启防火墙/路由器后再测试。
+  - 若 PS5 等主机同时连接过网线和 Wi-Fi，请在加速器 App 中确认当前选中的是主机正在使用的那个 IP。
+- **`qmi_wwan_q` 在 `qmap_mode=1` 下内核刷屏 `wwan0: NETDEV WATCHDOG: transmit queue 0 timed out`**：
+  - QMAP 模式下真正承载业务流量的是子接口 `wwan0_1`，父口 `wwan0` 仅作封装通道；内核自动给 `wwan0` 配上 IPv6 link-local 地址或 USB 3.0 Hub 空闲自动休眠都容易触发父口告警。
+  - 本固件已内置 `files/etc/sysctl.d/99-m28c-wwan0.conf`（仅关闭父口 `wwan0` 的 IPv6，不影响 `wwan0_1`）与 `files/etc/hotplug.d/usb/20-m28c-usb-wakeup`（保持 USB 3.0 根控制器、板载 Hub `05e3:0626` 与 5G 模组常醒）。
 
 ## 致谢与免责声明
 

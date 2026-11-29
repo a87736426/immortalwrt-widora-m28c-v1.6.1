@@ -23,8 +23,12 @@ if [ "$(uci -q get system.@system[0]._m28c_init)" != "1" ]; then
 		uci -q set qmodem.main.try_preset_pcie='0'
 	fi
 
-	# RK3528 lacks hardware flow offloading; ensure software offload only
-	uci -q delete firewall.@defaults[0].flow_offloading_hw
+	# RK3528 lacks hardware flow offloading, and software flow offloading /
+	# FullCone can bypass mangle/fwmark policy routing (breaking OpenClash,
+	# Tailscale, or UU Game Booster tunnels). Keep them off by default.
+	uci -q set firewall.@defaults[0].flow_offloading='0'
+	uci -q set firewall.@defaults[0].flow_offloading_hw='0'
+	uci -q set firewall.@defaults[0].fullcone='0'
 
 	# Mark initialized so preserved-config sysupgrades will not reset user choices
 	uci -q set system.@system[0]._m28c_init='1'
