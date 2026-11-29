@@ -71,6 +71,25 @@ rm -rf files
 cp -a "$ROOT_DIR/files" ./files
 chmod 0755 files/etc/uci-defaults/* files/etc/hotplug.d/iface/* files/etc/hotplug.d/usb/* 2>/dev/null || true
 
+# For full variant, pre-bundle latest stable MetaCubeX/mihomo ARM64 core for OpenClash.
+MIHOMO_VERSION="none"
+if [ "$VARIANT" = "full" ]; then
+  MIHOMO_VERSION="${MIHOMO_VERSION_OVERRIDE:-$(git ls-remote --tags --sort=-v:refname https://github.com/MetaCubeX/mihomo.git 'v*' | awk -F/ '!/\^\{\}/ && !/alpha|beta|rc/ {print $NF; exit}')}"
+  if [ -z "$MIHOMO_VERSION" ]; then
+    echo "ERROR: Failed to resolve latest MetaCubeX/mihomo release tag" >&2
+    exit 1
+  fi
+  echo "==> Downloading OpenClash Mihomo core (${MIHOMO_VERSION}, linux-arm64)"
+  mkdir -p files/etc/openclash/core
+  curl -fsSL "https://github.com/MetaCubeX/mihomo/releases/download/${MIHOMO_VERSION}/mihomo-linux-arm64-${MIHOMO_VERSION}.gz" \
+    | gzip -dc > files/etc/openclash/core/clash_meta
+  chmod 0755 files/etc/openclash/core/clash_meta
+  file files/etc/openclash/core/clash_meta | grep -q "ARM aarch64" || {
+    echo "ERROR: Downloaded clash_meta is not an ARM64 ELF binary" >&2
+    exit 1
+  }
+fi
+
 # Record reproducible build provenance inside the image.
 REPO_HASH="$(git -C "$ROOT_DIR" rev-parse --short HEAD 2>/dev/null || echo unknown)"
 IMM_HASH="$(git rev-parse --short HEAD 2>/dev/null || echo unknown)"
@@ -91,6 +110,7 @@ QMODEM_COMMIT='${QMODEM_HASH}'
 THEME_ARGON_COMMIT='${ARGON_HASH}'
 THEME_VANTAGE_COMMIT='${VANTAGE_HASH}'
 THEME_AURORA_COMMIT='${AURORA_HASH}'
+MIHOMO_VERSION='${MIHOMO_VERSION}'
 EOF
 
 echo "==> Prepare complete: ImmortalWrt=${IMM_HASH}, QModem=${QMODEM_HASH}"

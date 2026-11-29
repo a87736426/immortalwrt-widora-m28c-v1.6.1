@@ -127,6 +127,7 @@ check_sqfs_has 'etc/m28c-build-info$'
 
 if [ "$VARIANT" = "full" ]; then
   check_sqfs_has 'usr/bin/uugamebooster$'
+  check_sqfs_has 'etc/openclash/core/clash_meta$'
 fi
 
 echo "==> SquashFS content inspection PASSED ($(wc -l < "$SQFS_LIST") entries, $(wc -l < "$MANIFEST") packages)"

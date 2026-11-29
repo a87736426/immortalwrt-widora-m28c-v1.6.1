@@ -30,7 +30,7 @@
 | 版本 | 适合场景 | 包含软件 |
 |---|---|---|
 | **`lite`** | 精简稳定的日常 5G CPE | `QModem`、板载 Wi-Fi 6、PWM 风扇驱动、`Tailscale`、`BBR`、三款最新主题、`ttyd`、`UPnP`、分区扩容工具 |
-| **`full`** | 一步到位的全功能主路由 | 包含 `lite` 全部内容 + **`OpenClash`** + **网易 UU 加速器**（防抖动专项调优）+ `iperf3` / `tcpdump` / `mtr` + USB 3.0 移动硬盘自动挂载 |
+| **`full`** | 一步到位的全功能主路由 | 包含 `lite` 全部内容 + **`OpenClash`**（内置最新 Mihomo Meta 内核，开箱即用）+ **网易 UU 加速器**（防抖动专项调优）+ `iperf3` / `tcpdump` / `mtr` + USB 3.0 移动硬盘自动挂载 |
 
 ## 默认信息与刷机步骤
 
