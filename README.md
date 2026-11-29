@@ -17,7 +17,7 @@
 | 变体 | 适用场景 | 主要内置软件 |
 |---|---|---|
 | **`lite`** | 精简稳定的日常 5G CPE | `QModem`（`qmi_wwan_q` + `luci-app-qmodem-next`）、`aic8800` Wi-Fi 6（`wpad-openssl`）、`kmod-hwmon-pwmfan`、`Tailscale`、`BBR` + `FullCone` + 软件流量分载、三款最新上游主题（`Argon` / `Vantage` + 仪表盘 / `Aurora` + 配置页）、`ttyd`、`UPnP`、`parted`/`lsblk` |
-| **`full`** | 一步到位的全功能 5G 路由 | 包含 `lite` 全部内容 + `OpenClash`（官方 feed，已关闭 `RUBY_ENABLE_YJIT` 避免触发 Rust 宿主机编译）、`iperf3`、`tcpdump`、`mtr`、USB 3.0 存储与 `ext4`/`exfat`/`ntfs3`/`vfat` 自动挂载 |
+| **`full`** | 一步到位的全功能 5G 路由 | 包含 `lite` 全部内容 + `OpenClash`（官方 feed，已关闭 `RUBY_ENABLE_YJIT` 避免触发 Rust 宿主机编译）、网易 **UU 加速器**（`luci-app-uugamebooster`，默认关闭流分载防冲突）、`iperf3`、`tcpdump`、`mtr`、USB 3.0 存储与 `ext4`/`exfat`/`ntfs3`/`vfat` 自动挂载 |
 
 > 两个变体均仅输出 `squashfs-sysupgrade.img.gz`，rootfs 分区默认 **512 MiB**（支持恢复出厂与 overlayfs），使用 `apk` 包管理器。
 

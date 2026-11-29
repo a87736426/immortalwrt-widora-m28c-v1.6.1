@@ -105,6 +105,12 @@ require_enabled "CONFIG_PACKAGE_luci-app-vantage"
 require_enabled "CONFIG_PACKAGE_luci-theme-aurora"
 require_enabled "CONFIG_PACKAGE_luci-app-aurora-config"
 
+if [ "$VARIANT" = "full" ]; then
+  require_enabled "CONFIG_PACKAGE_luci-app-openclash"
+  require_enabled "CONFIG_PACKAGE_uugamebooster"
+  require_enabled "CONFIG_PACKAGE_luci-app-uugamebooster"
+fi
+
 # Never allow wwan/uqmi/luci-proto-qmi (they fight QModem for AT ports)
 require_disabled "CONFIG_PACKAGE_wwan"
 require_disabled "CONFIG_PACKAGE_uqmi"

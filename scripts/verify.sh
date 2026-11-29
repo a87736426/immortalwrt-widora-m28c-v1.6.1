@@ -48,6 +48,8 @@ check_manifest_lacks "luci-proto-qmi"
 
 if [ "$VARIANT" = "full" ]; then
   check_manifest_has "luci-app-openclash"
+  check_manifest_has "uugamebooster"
+  check_manifest_has "luci-app-uugamebooster"
 fi
 
 # 2. Verify gzip payload integrity and inspect SquashFS contents
@@ -122,6 +124,10 @@ check_sqfs_has 'etc/uci-defaults/99-m28c-defaults$'
 check_sqfs_has 'etc/sysctl\.d/99-m28c-wwan0\.conf$'
 check_sqfs_has 'etc/hotplug\.d/usb/20-m28c-usb-wakeup$'
 check_sqfs_has 'etc/m28c-build-info$'
+
+if [ "$VARIANT" = "full" ]; then
+  check_sqfs_has 'usr/bin/uugamebooster$'
+fi
 
 echo "==> SquashFS content inspection PASSED ($(wc -l < "$SQFS_LIST") entries, $(wc -l < "$MANIFEST") packages)"
 

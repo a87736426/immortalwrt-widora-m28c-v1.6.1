@@ -46,6 +46,15 @@ git clone --depth=1 https://github.com/anothaDev/luci-theme-vantage.git package/
 git clone --depth=1 https://github.com/eamonxg/luci-theme-aurora.git package/custom-themes/luci-theme-aurora
 git clone --depth=1 https://github.com/eamonxg/luci-app-aurora-config.git package/custom-themes/luci-app-aurora-config
 
+# Sparse-checkout NetEase UU Game Booster packages (fw4/nftables compatible)
+# without pulling the entire third-party feed.
+rm -rf package/custom-packages /tmp/m28c-uu-src
+git clone --depth=1 --filter=blob:none --sparse https://github.com/kiddin9/op-packages.git /tmp/m28c-uu-src
+git -C /tmp/m28c-uu-src sparse-checkout set uugamebooster luci-app-uugamebooster
+mkdir -p package/custom-packages
+cp -a /tmp/m28c-uu-src/uugamebooster /tmp/m28c-uu-src/luci-app-uugamebooster package/custom-packages/
+rm -rf /tmp/m28c-uu-src
+
 # Safety net: disable Rust CI LLVM prebuilt download if any custom package pulls rust/host.
 if [ -f feeds/packages/lang/rust/Makefile ]; then
   sed -i 's/download-ci-llvm=true/download-ci-llvm=false/g' feeds/packages/lang/rust/Makefile
