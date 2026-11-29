@@ -50,7 +50,7 @@
 4. 进入 **Actions → Build M28C Firmware → Run workflow**：
    - 首次修改配置建议先勾选 **`dry_run: true`**（约 4~5 分钟），快速验证依赖解析与红线校验是否通过；
    - 可通过 **`extra_packages`** 临时增删软件包（空格或换行分隔，加 `-` 前缀表示移除，例如 `luci-app-homeproxy -luci-app-upnp`）；
-   - 取消 `dry_run` 即可正式编译并自动发布 Release（首次冷编译约 1.5~2.5 小时，命中 `ccache` 缓存后约 40~70 分钟）。
+   - 取消 `dry_run` 即可正式编译并自动发布 Release（首次冷编译约 1.5~2 小时；命中 `toolchain` + `dl` + `ccache` 三层缓存后约 25~45 分钟）。
 
 ### 方式二：本地 Ubuntu 24.04 编译
 

@@ -101,6 +101,47 @@ jobs:
       - name: Prepare sources and feeds
         run: bash scripts/prepare.sh
 
+      - name: Compute toolchain cache key
+        id: cache-keys
+        if: ${{ env.DRY_RUN != 'true' }}
+        run: |
+          cd /mnt/build_m28c/immortalwrt
+          # Hash the Git tree objects of tools/, toolchain/, and rockchip target Makefile
+          # (works deterministically even under --depth=1 shallow clones).
+          TC_HASH=$(git rev-parse HEAD:tools HEAD:toolchain HEAD:target/linux/rockchip/Makefile | sha256sum | cut -c1-16)
+          echo "tc_hash=${TC_HASH}" >> "$GITHUB_OUTPUT"
+          echo "Toolchain cache hash: ${TC_HASH}"
+
+      - name: Restore dl source cache
+        if: ${{ env.DRY_RUN != 'true' }}
+        uses: actions/cache/restore@v4
+        with:
+          path: /mnt/build_m28c/immortalwrt/dl
+          key: dl-m28c-${{ env.IMMORTALWRT_BRANCH }}-${{ matrix.variant }}-${{ hashFiles('configs/**') }}
+          restore-keys: |
+            dl-m28c-${{ env.IMMORTALWRT_BRANCH }}-${{ matrix.variant }}-
+            dl-m28c-${{ env.IMMORTALWRT_BRANCH }}-
+
+      - name: Restore prebuilt toolchain cache
+        id: toolchain-cache
+        if: ${{ env.DRY_RUN != 'true' }}
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            /mnt/build_m28c/immortalwrt/staging_dir/host
+            /mnt/build_m28c/immortalwrt/staging_dir/toolchain-*
+            /mnt/build_m28c/immortalwrt/.toolchain_build_ver
+          key: toolchain-m28c-${{ env.IMMORTALWRT_BRANCH }}-${{ steps.cache-keys.outputs.tc_hash }}
+
+      - name: Refresh restored toolchain stamps
+        if: ${{ env.DRY_RUN != 'true' && steps.toolchain-cache.outputs.cache-hit == 'true' }}
+        run: |
+          cd /mnt/build_m28c/immortalwrt
+          # Touch restored stamp files so make recognizes tools/ and toolchain/ as up-to-date
+          # against the freshly checked-out Makefiles.
+          find staging_dir/host/stamp staging_dir/toolchain-*/stamp -type f -exec touch {} + 2>/dev/null || true
+          echo "Toolchain cache hit: refreshed stamps to skip tools/toolchain rebuild"
+
       - name: Restore ccache
         if: ${{ env.DRY_RUN != 'true' }}
         uses: actions/cache/restore@v4
@@ -118,6 +159,25 @@ jobs:
       - name: Verify firmware image and stage assets
         if: ${{ env.DRY_RUN != 'true' }}
         run: bash scripts/verify.sh
+
+      - name: Save prebuilt toolchain cache
+        if: ${{ env.DRY_RUN != 'true' && steps.toolchain-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v4
+        continue-on-error: true
+        with:
+          path: |
+            /mnt/build_m28c/immortalwrt/staging_dir/host
+            /mnt/build_m28c/immortalwrt/staging_dir/toolchain-*
+            /mnt/build_m28c/immortalwrt/.toolchain_build_ver
+          key: toolchain-m28c-${{ env.IMMORTALWRT_BRANCH }}-${{ steps.cache-keys.outputs.tc_hash }}
+
+      - name: Save dl source cache
+        if: ${{ env.DRY_RUN != 'true' }}
+        uses: actions/cache/save@v4
+        continue-on-error: true
+        with:
+          path: /mnt/build_m28c/immortalwrt/dl
+          key: dl-m28c-${{ env.IMMORTALWRT_BRANCH }}-${{ matrix.variant }}-${{ hashFiles('configs/**') }}-${{ github.run_id }}
 
       - name: Save ccache
         if: ${{ env.DRY_RUN != 'true' }}

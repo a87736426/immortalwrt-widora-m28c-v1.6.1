@@ -23,9 +23,9 @@ jobs:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       KEEP_RELEASES: ${{ inputs.keep_releases || '5' }}
     steps:
-      - name: Prune stale GitHub Actions caches (keep newest 4)
+      - name: Prune stale GitHub Actions caches (keep newest 8)
         run: |
-          gh cache list --repo "${{ github.repository }}" --sort last_accessed_at --order desc --limit 100 --json id -q '.[4:][].id' \
+          gh cache list --repo "${{ github.repository }}" --sort last_accessed_at --order desc --limit 100 --json id -q '.[8:][].id' \
             | xargs -r -n1 gh cache delete --repo "${{ github.repository }}" || true
 
       - name: Prune old pre-releases
