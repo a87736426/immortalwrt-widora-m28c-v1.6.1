@@ -22,14 +22,14 @@
 - **5G 拨号开箱即用**：内置 [QModem](https://github.com/FUjr/QModem)（新一代纯 JS 界面 + 厂商 `qmi_wwan_q` 驱动原生 RawIP），避开主线驱动“有 IP 无流量”与 AT 口冲突问题。
 - **板载 Wi-Fi 6 直接可用**：内置 `aic8800` 驱动与固件，首次开机自动启用无线，无需手动配置。
 - **5G 长期运行稳定**：默认禁用 USB 3.0 Hub 与 5G 模组空闲自动休眠、消除 QMAP 父口 `wwan0` 无效告警，并适配蜂窝 IPv6 下发。
-- **三套最新中文主题**：预装 `Argon`（默认）、`Vantage`（带实时网络仪表盘）、`Aurora`（带深度自定义面板），可在后台随时切换。
+- **两套最新中文主题**：预装 `Argon`（默认）与 `Vantage`（带实时网络仪表盘），可在后台随时切换。
 - **宽裕存储空间**：`squashfs` 只读底包 + **512 MiB** rootfs 分区，支持恢复出厂设置与 `apk` 在线装包。
 
 ## 版本选择（Lite vs Full）
 
 | 版本 | 适合场景 | 包含软件 |
 |---|---|---|
-| **`lite`** | 精简稳定的日常 5G CPE | `QModem`、板载 Wi-Fi 6、PWM 风扇驱动、`Tailscale`、`BBR`、三款最新主题、`ttyd`、`UPnP`、分区扩容工具 |
+| **`lite`** | 精简稳定的日常 5G CPE | `QModem`、板载 Wi-Fi 6、PWM 风扇驱动、`Tailscale`、`BBR`、两款最新主题、`ttyd`、`UPnP`、分区扩容工具 |
 | **`full`** | 一步到位的全功能主路由 | 包含 `lite` 全部内容 + **`OpenClash`**（内置最新 Mihomo Meta 内核，开箱即用）+ **网易 UU 加速器**（防抖动专项调优）+ `iperf3` / `tcpdump` / `mtr` + USB 3.0 移动硬盘自动挂载 |
 
 ## 默认信息与刷机步骤
@@ -73,5 +73,5 @@
 ## 维护与致谢
 
 - **构建与维护**：本项目完全由 **Google Antigravity（谷歌反重力）** 主导构建、实机排障与持续维护。
-- **上游致谢**：[ImmortalWrt](https://github.com/immortalwrt/immortalwrt) · [FUjr/QModem](https://github.com/FUjr/QModem) · [Argon](https://github.com/jerrykuku/luci-theme-argon) · [Vantage](https://github.com/anothaDev/luci-theme-vantage) · [Aurora](https://github.com/eamonxg/luci-theme-aurora) · [laozhoubuluo](https://github.com/laozhoubuluo/immortalwrt-m28c-auto-build) · [VIKINGYFY](https://github.com/VIKINGYFY/OpenWRT-CI)
+- **上游致谢**：[ImmortalWrt](https://github.com/immortalwrt/immortalwrt) · [FUjr/QModem](https://github.com/FUjr/QModem) · [Argon](https://github.com/jerrykuku/luci-theme-argon) · [Vantage](https://github.com/anothaDev/luci-theme-vantage) · [laozhoubuluo](https://github.com/laozhoubuluo/immortalwrt-m28c-auto-build) · [VIKINGYFY](https://github.com/VIKINGYFY/OpenWRT-CI)
 - **免责声明**：本仓库配置与脚本采用 MIT 协议开源，固件按“现状（as-is）”提供，刷机风险请自行承担。

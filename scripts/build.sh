@@ -102,8 +102,6 @@ require_enabled "CONFIG_PACKAGE_kmod-qmi_wwan_q"
 require_enabled "CONFIG_PACKAGE_luci-theme-argon"
 require_enabled "CONFIG_PACKAGE_luci-theme-vantage"
 require_enabled "CONFIG_PACKAGE_luci-app-vantage"
-require_enabled "CONFIG_PACKAGE_luci-theme-aurora"
-require_enabled "CONFIG_PACKAGE_luci-app-aurora-config"
 
 if [ "$VARIANT" = "full" ]; then
   require_enabled "CONFIG_PACKAGE_luci-app-openclash"

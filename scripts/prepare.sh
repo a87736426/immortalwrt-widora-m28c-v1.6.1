@@ -44,13 +44,11 @@ printf '\nsrc-git qmodem %s;%s\n' "$QMODEM_REPO" "$QMODEM_REF" >> feeds.conf
 ./scripts/feeds install -a
 ./scripts/feeds install -a -f -p qmodem
 
-# Install latest upstream LuCI themes (Argon, Vantage, Aurora) cleanly under package/custom-themes.
+# Install latest upstream LuCI themes (Argon, Vantage) cleanly under package/custom-themes.
 rm -rf package/feeds/luci/luci-theme-argon package/custom-themes
 mkdir -p package/custom-themes
 git clone --depth=1 https://github.com/jerrykuku/luci-theme-argon.git package/custom-themes/luci-theme-argon
 git clone --depth=1 https://github.com/anothaDev/luci-theme-vantage.git package/custom-themes/vantage
-git clone --depth=1 https://github.com/eamonxg/luci-theme-aurora.git package/custom-themes/luci-theme-aurora
-git clone --depth=1 https://github.com/eamonxg/luci-app-aurora-config.git package/custom-themes/luci-app-aurora-config
 
 # Sparse-checkout NetEase UU Game Booster packages (fw4/nftables compatible)
 # without pulling the entire third-party feed.
@@ -107,7 +105,6 @@ IMM_HASH="$(git rev-parse --short HEAD 2>/dev/null || echo unknown)"
 QMODEM_HASH="$(git -C feeds/qmodem rev-parse --short HEAD 2>/dev/null || echo unknown)"
 ARGON_HASH="$(git -C package/custom-themes/luci-theme-argon rev-parse --short HEAD 2>/dev/null || echo unknown)"
 VANTAGE_HASH="$(git -C package/custom-themes/vantage rev-parse --short HEAD 2>/dev/null || echo unknown)"
-AURORA_HASH="$(git -C package/custom-themes/luci-theme-aurora rev-parse --short HEAD 2>/dev/null || echo unknown)"
 BUILD_DATE="$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
 
 cat > files/etc/m28c-build-info <<EOF
@@ -120,7 +117,6 @@ QMODEM_REF='${QMODEM_REF}'
 QMODEM_COMMIT='${QMODEM_HASH}'
 THEME_ARGON_COMMIT='${ARGON_HASH}'
 THEME_VANTAGE_COMMIT='${VANTAGE_HASH}'
-THEME_AURORA_COMMIT='${AURORA_HASH}'
 MIHOMO_VERSION='${MIHOMO_VERSION}'
 EOF
 
