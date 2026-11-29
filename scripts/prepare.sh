@@ -15,7 +15,13 @@ if [ -d "$WORK_DIR/.git" ]; then
   git -C "$WORK_DIR" fetch origin "$IMMORTALWRT_BRANCH" --depth=1
   git -C "$WORK_DIR" checkout -B "$IMMORTALWRT_BRANCH" FETCH_HEAD
   git -C "$WORK_DIR" reset --hard FETCH_HEAD
-  git -C "$WORK_DIR" clean -fd
+  git -C "$WORK_DIR" clean -fd -e .ccache
+elif [ -d "$WORK_DIR" ] && [ -n "$(ls -A "$WORK_DIR" 2>/dev/null)" ]; then
+  # Directory already exists with pre-populated cache (e.g. .ccache); checkout in place.
+  git -C "$WORK_DIR" init
+  git -C "$WORK_DIR" remote add origin "$IMMORTALWRT_REPO"
+  git -C "$WORK_DIR" fetch origin "$IMMORTALWRT_BRANCH" --depth=1
+  git -C "$WORK_DIR" checkout -B "$IMMORTALWRT_BRANCH" FETCH_HEAD
 else
   mkdir -p "$(dirname "$WORK_DIR")"
   git clone --depth=1 --single-branch --branch "$IMMORTALWRT_BRANCH" "$IMMORTALWRT_REPO" "$WORK_DIR"

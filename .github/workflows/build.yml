@@ -98,6 +98,9 @@ jobs:
       - name: Install build dependencies
         run: bash scripts/install-deps.sh
 
+      - name: Prepare sources and feeds
+        run: bash scripts/prepare.sh
+
       - name: Restore ccache
         if: ${{ env.DRY_RUN != 'true' }}
         uses: actions/cache/restore@v4
@@ -106,9 +109,6 @@ jobs:
           key: ccache-m28c-${{ env.IMMORTALWRT_BRANCH }}-${{ matrix.variant }}-${{ hashFiles('configs/**') }}
           restore-keys: |
             ccache-m28c-${{ env.IMMORTALWRT_BRANCH }}-${{ matrix.variant }}-
-
-      - name: Prepare sources and feeds
-        run: bash scripts/prepare.sh
 
       - name: Build firmware
         env:
