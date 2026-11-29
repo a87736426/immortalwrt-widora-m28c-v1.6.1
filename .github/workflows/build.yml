@@ -221,7 +221,7 @@ jobs:
             echo ""
             echo "- **Target**: Widora MangoPi M28C v1.6.1 (\`rockchip/armv8\`, RK3528, squashfs, 512 MiB rootfs)"
             echo "- **Base**: ImmortalWrt \`${{ inputs.immortalwrt_branch || 'openwrt-25.12' }}\` + [FUjr/QModem](https://github.com/FUjr/QModem) (\`${{ inputs.qmodem_ref || 'main' }}\`)"
-            echo "- **Default LAN**: \`192.168.1.1\` | **Default Wi-Fi**: \`MangoPi-M28C\` / \`12345678\`"
+            echo "- **Default LAN**: \`192.168.10.1\` | **Default Wi-Fi**: \`MangoPi-M28C\` / \`12345678\`"
             echo "- **Flashing**: Write \`*-squashfs-sysupgrade.img.gz\` to TF card using **balenaEtcher** (do not use Rufus)."
             echo ""
             echo "### Build Provenance"

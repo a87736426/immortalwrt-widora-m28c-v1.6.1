@@ -64,6 +64,49 @@ if [ -f feeds/packages/lang/rust/Makefile ]; then
   sed -i 's/download-ci-llvm=true/download-ci-llvm=false/g' feeds/packages/lang/rust/Makefile
 fi
 
+# Bump Tailscale package to latest official stable release when newer and compatible
+# with ImmortalWrt's bundled Go toolchain (avoids "outdated version" warnings in Admin Console).
+TAILSCALE_VERSION="unknown"
+TS_MAKEFILE="feeds/packages/net/tailscale/Makefile"
+if [ -f "$TS_MAKEFILE" ]; then
+  CUR_TS_VER="$(awk -F':=' '/^PKG_VERSION:=/ && !found {print $2; found=1}' "$TS_MAKEFILE")"
+  TAILSCALE_VERSION="${CUR_TS_VER:-unknown}"
+  TS_STABLE_VER="$(curl -fsSL --max-time 15 "https://pkgs.tailscale.com/stable/?mode=json" 2>/dev/null | jq -r '.Version // empty' || true)"
+  if [ -n "$TS_STABLE_VER" ] && [ -n "$CUR_TS_VER" ] && [ "$TS_STABLE_VER" != "$CUR_TS_VER" ] \
+    && [ "$(printf '%s\n%s\n' "$CUR_TS_VER" "$TS_STABLE_VER" | sort -V | tail -n1)" = "$TS_STABLE_VER" ]; then
+    GO_DEP="$(awk -F':=' '/^PKG_BUILD_DEPENDS:=golang/ && !found {sub(/\/.*/, "", $2); print $2; found=1}' "$TS_MAKEFILE")"
+    GO_MAKEFILE="feeds/packages/lang/golang/${GO_DEP:-golang}/Makefile"
+    HOST_GO_VER=""
+    if [ -f "$GO_MAKEFILE" ]; then
+      GO_MM="$(awk -F':=' '/^GO_VERSION_MAJOR_MINOR:=/ && !found {print $2; found=1}' "$GO_MAKEFILE")"
+      GO_PATCH="$(awk -F':=' '/^GO_VERSION_PATCH:=/ && !found {print $2; found=1}' "$GO_MAKEFILE")"
+      [ -n "$GO_MM" ] && HOST_GO_VER="${GO_MM}.${GO_PATCH:-0}"
+    fi
+    TS_GOMOD="$(curl -fsSL --max-time 15 "https://raw.githubusercontent.com/tailscale/tailscale/v${TS_STABLE_VER}/go.mod" 2>/dev/null || true)"
+    REQ_GO_VER="$(printf '%s\n' "$TS_GOMOD" | awk '/^go [0-9]/ && !found {print $2; found=1}')"
+    if [ -n "$HOST_GO_VER" ] && [ -n "$REQ_GO_VER" ] \
+      && [ "$(printf '%s\n%s\n' "$REQ_GO_VER" "$HOST_GO_VER" | sort -V | tail -n1)" = "$HOST_GO_VER" ]; then
+      echo "==> Bumping Tailscale ${CUR_TS_VER} -> ${TS_STABLE_VER} (requires Go ${REQ_GO_VER}, host has Go ${HOST_GO_VER})"
+      TS_TMP="/tmp/tailscale-${TS_STABLE_VER}.tar.gz"
+      if curl -fsSL --max-time 60 "https://codeload.github.com/tailscale/tailscale/tar.gz/v${TS_STABLE_VER}?" -o "$TS_TMP"; then
+        TS_HASH="$(sha256sum "$TS_TMP" | awk '{print $1}')"
+        rm -f "$TS_TMP"
+        if [ "${#TS_HASH}" -eq 64 ]; then
+          sed -i "s/^PKG_VERSION:=.*/PKG_VERSION:=${TS_STABLE_VER}/" "$TS_MAKEFILE"
+          sed -i "s/^PKG_HASH:=.*/PKG_HASH:=${TS_HASH}/" "$TS_MAKEFILE"
+          TAILSCALE_VERSION="$TS_STABLE_VER"
+          echo "==> Updated Tailscale Makefile to v${TS_STABLE_VER} (sha256: ${TS_HASH})"
+        fi
+      else
+        rm -f "$TS_TMP"
+        echo "WARN: Failed to fetch Tailscale v${TS_STABLE_VER} tarball; keeping feed version ${CUR_TS_VER}" >&2
+      fi
+    else
+      echo "==> Keeping feed Tailscale ${CUR_TS_VER} (v${TS_STABLE_VER} requires Go ${REQ_GO_VER:-unknown}, host has ${HOST_GO_VER:-unknown})"
+    fi
+  fi
+fi
+
 # Sync clean overlay files/ into build tree.
 rm -rf files
 cp -a "$ROOT_DIR/files" ./files
@@ -117,6 +160,7 @@ QMODEM_REF='${QMODEM_REF}'
 QMODEM_COMMIT='${QMODEM_HASH}'
 THEME_ARGON_COMMIT='${ARGON_HASH}'
 THEME_VANTAGE_COMMIT='${VANTAGE_HASH}'
+TAILSCALE_VERSION='${TAILSCALE_VERSION}'
 MIHOMO_VERSION='${MIHOMO_VERSION}'
 EOF
 

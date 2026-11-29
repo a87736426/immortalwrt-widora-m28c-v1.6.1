@@ -34,7 +34,7 @@
 
 ## 默认信息与刷机步骤
 
-- **管理后台**：`http://192.168.1.1`（账号 `root`，首次开机无密码，请尽快设置密码）
+- **管理后台**：`http://192.168.10.1`（账号 `root`，首次开机无密码，请尽快设置密码）
 - **默认 Wi-Fi**：`MangoPi-M28C`（密码 `12345678`）
 
 1. 前往 [**Releases**](https://github.com/loveliveao/immortalwrt-widora-m28c-v1.6.1/releases/latest) 下载对应版本的 `*-squashfs-sysupgrade.img.gz`（可对照发布页内附的 SHA-256 核对校验值）。

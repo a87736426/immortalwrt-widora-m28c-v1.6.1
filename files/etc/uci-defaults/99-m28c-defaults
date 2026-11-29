@@ -10,6 +10,9 @@ fi
 
 # 2. One-time defaults (skipped when upgrading with preserved config).
 if [ "$(uci -q get system.@system[0]._m28c_init)" != "1" ]; then
+	# Set default LAN IP to 192.168.10.1 to avoid conflicts with upstream routers/modems
+	uci -q set network.lan.ipaddr='192.168.10.1'
+
 	# Set LuCI defaults: Chinese UI + Argon theme
 	uci -q set luci.main.lang='zh_cn'
 	if [ -d /www/luci-static/argon ]; then
