@@ -132,7 +132,8 @@ rm -f build_dir/target-aarch64_generic_musl/linux-rockchip_armv8/root.squashfs
 
 echo "==> Downloading source tarballs"
 make download -j8
-find dl -size -1024c -exec ls -l {} \; -exec rm -f {} \;
+# Only purge tiny/corrupt top-level tarballs; never recurse into dl/go-mod-cache!
+find dl -maxdepth 1 -type f -size -1024c -exec ls -l {} \; -exec rm -f {} \;
 
 JOBS="$(nproc)"
 echo "==> Compiling firmware with -j${JOBS}"
