@@ -1,4 +1,4 @@
-name: Cleanup Caches and Old Pre-releases
+name: Cleanup Caches and Old Releases
 
 on:
   schedule:
@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       keep_releases:
-        description: 'Number of latest pre-releases to keep'
+        description: 'Number of latest auto-built releases to keep'
         required: true
         default: '5'
         type: string
@@ -28,11 +28,11 @@ jobs:
           gh cache list --repo "${{ github.repository }}" --sort last_accessed_at --order desc --limit 100 --json id -q '.[8:][].id' \
             | xargs -r -n1 gh cache delete --repo "${{ github.repository }}" || true
 
-      - name: Prune old pre-releases
+      - name: Prune old auto-built releases (vYYYYMMDD-HHMM)
         run: |
-          tags=$(gh release list --repo "${{ github.repository }}" --limit 50 --json tagName,isPrerelease \
-            -q "[.[] | select(.isPrerelease == true) | .tagName][${KEEP_RELEASES}:][]")
+          tags=$(gh release list --repo "${{ github.repository }}" --limit 50 --json tagName,isDraft \
+            -q "[.[] | select(.isDraft == false and (.tagName | test(\"^v[0-9]{8}-[0-9]{4}$\"))) | .tagName][${KEEP_RELEASES}:][]")
           for tag in $tags; do
-            echo "Deleting old prerelease: $tag"
+            echo "Deleting old release: $tag"
             gh release delete "$tag" --repo "${{ github.repository }}" --yes --cleanup-tag || true
           done

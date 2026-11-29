@@ -257,7 +257,8 @@ jobs:
           tag_name: ${{ needs.plan.outputs.tag_name }}
           name: "M28C ImmortalWrt ${{ needs.plan.outputs.tag_name }}"
           body_path: release_notes.md
-          prerelease: true
+          prerelease: false
+          make_latest: true
           files: |
             release_assets/*-squashfs-sysupgrade.img.gz
             release_assets/*.manifest
