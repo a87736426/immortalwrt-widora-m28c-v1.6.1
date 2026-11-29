@@ -74,7 +74,12 @@ chmod 0755 files/etc/uci-defaults/* files/etc/hotplug.d/iface/* files/etc/hotplu
 # For full variant, pre-bundle latest stable MetaCubeX/mihomo ARM64 core for OpenClash.
 MIHOMO_VERSION="none"
 if [ "$VARIANT" = "full" ]; then
-  MIHOMO_VERSION="${MIHOMO_VERSION_OVERRIDE:-$(git ls-remote --tags --sort=-v:refname https://github.com/MetaCubeX/mihomo.git 'v*' | awk -F/ '!/\^\{\}/ && !/alpha|beta|rc/ {print $NF; exit}')}"
+  if [ -n "${MIHOMO_VERSION_OVERRIDE:-}" ]; then
+    MIHOMO_VERSION="$MIHOMO_VERSION_OVERRIDE"
+  else
+    MIHOMO_TAGS="$(git ls-remote --tags --sort=-v:refname https://github.com/MetaCubeX/mihomo.git 'v*')"
+    MIHOMO_VERSION="$(printf '%s\n' "$MIHOMO_TAGS" | awk -F/ '!/\^\{\}/ && !/alpha|beta|rc/ && !found {print $NF; found=1}')"
+  fi
   if [ -z "$MIHOMO_VERSION" ]; then
     echo "ERROR: Failed to resolve latest MetaCubeX/mihomo release tag" >&2
     exit 1
@@ -84,10 +89,16 @@ if [ "$VARIANT" = "full" ]; then
   curl -fsSL "https://github.com/MetaCubeX/mihomo/releases/download/${MIHOMO_VERSION}/mihomo-linux-arm64-${MIHOMO_VERSION}.gz" \
     | gzip -dc > files/etc/openclash/core/clash_meta
   chmod 0755 files/etc/openclash/core/clash_meta
-  file files/etc/openclash/core/clash_meta | grep -q "ARM aarch64" || {
-    echo "ERROR: Downloaded clash_meta is not an ARM64 ELF binary" >&2
-    exit 1
-  }
+  MIHOMO_FILE_DESC="$(file files/etc/openclash/core/clash_meta)"
+  case "$MIHOMO_FILE_DESC" in
+    *"ARM aarch64"*)
+      echo "==> Verified OpenClash Mihomo core: $MIHOMO_FILE_DESC"
+      ;;
+    *)
+      echo "ERROR: Downloaded clash_meta is not an ARM64 ELF binary: $MIHOMO_FILE_DESC" >&2
+      exit 1
+      ;;
+  esac
 fi
 
 # Record reproducible build provenance inside the image.
