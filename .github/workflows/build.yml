@@ -66,8 +66,10 @@ jobs:
           fi
           DATE_STAMP="$(date '+%Y%m%d')"
           TIME_STAMP="$(date '+%H%M')"
+          BRANCH_IN="${{ inputs.immortalwrt_branch || 'openwrt-25.12' }}"
+          VER_SHORT="${BRANCH_IN#openwrt-}"
           echo "date_stamp=${DATE_STAMP}" >> "$GITHUB_OUTPUT"
-          echo "tag_name=v${DATE_STAMP}-${TIME_STAMP}" >> "$GITHUB_OUTPUT"
+          echo "tag_name=${VER_SHORT}-${DATE_STAMP}-${TIME_STAMP}" >> "$GITHUB_OUTPUT"
 
   build:
     needs: plan
@@ -255,7 +257,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ needs.plan.outputs.tag_name }}
-          name: "M28C ImmortalWrt ${{ needs.plan.outputs.tag_name }}"
+          name: ${{ needs.plan.outputs.tag_name }}
           body_path: release_notes.md
           prerelease: false
           make_latest: true

@@ -28,10 +28,10 @@ jobs:
           gh cache list --repo "${{ github.repository }}" --sort last_accessed_at --order desc --limit 100 --json id -q '.[8:][].id' \
             | xargs -r -n1 gh cache delete --repo "${{ github.repository }}" || true
 
-      - name: Prune old auto-built releases (vYYYYMMDD-HHMM)
+      - name: Prune old auto-built releases
         run: |
           tags=$(gh release list --repo "${{ github.repository }}" --limit 50 --json tagName,isDraft \
-            -q "[.[] | select(.isDraft == false and (.tagName | test(\"^v[0-9]{8}-[0-9]{4}$\"))) | .tagName][${KEEP_RELEASES}:][]")
+            -q "[.[] | select(.isDraft == false and (.tagName | test(\"^(v|[0-9]+\\\\.[0-9]+-)[0-9]{8}-[0-9]{4}$\"))) | .tagName][${KEEP_RELEASES}:][]")
           for tag in $tags; do
             echo "Deleting old release: $tag"
             gh release delete "$tag" --repo "${{ github.repository }}" --yes --cleanup-tag || true
