@@ -10,8 +10,11 @@ fi
 
 # 2. One-time defaults (skipped when upgrading with preserved config).
 if [ "$(uci -q get system.@system[0]._m28c_init)" != "1" ]; then
-	# Set default LAN IP to 192.168.10.1 to avoid conflicts with upstream routers/modems
-	uci -q set network.lan.ipaddr='192.168.10.1'
+	# Set default LAN IP to 192.168.10.1 to avoid conflicts with upstream routers/modems.
+	# ImmortalWrt 25.12/netifd expects CIDR addresses in an ipaddr list; a bare
+	# address would default to /32 and leave dnsmasq without a usable DHCPv4 pool.
+	uci -q delete network.lan.ipaddr
+	uci -q add_list network.lan.ipaddr='192.168.10.1/24'
 
 	# Set LuCI defaults: Chinese UI + Argon theme
 	uci -q set luci.main.lang='zh_cn'
