@@ -1,0 +1,100 @@
+#!/bin/sh
+# Sysupgrade preservation & self-repair for MangoPi M28C.
+# Named zz-* so uci_apply_defaults runs it AFTER package scripts like
+# luci-openclash on every first boot / sysupgrade.
+
+OC=/etc/openclash
+
+# 1. Slim down OpenClash's keep.d list so sysupgrade preserves user configs and
+#    custom rules without packing the ~30 MiB pre-bundled Mihomo binary
+#    (/etc/openclash/core/clash_meta), GeoIP/GeoSite databases, or cache.db
+#    into sysupgrade.tgz (which can overflow Rockchip's boot partition and
+#    truncate later files such as /etc/shadow and /etc/tailscale/tailscaled.state,
+#    and would also overwrite the newly bundled Mihomo core with an older copy).
+#    Note (2026-12): revisit this directory list if upstream luci-app-openclash
+#    introduces new user-data directories under /etc/openclash/.
+if [ -d "$OC" ] && [ -f /lib/upgrade/keep.d/luci-app-openclash ]; then
+	cat > /lib/upgrade/keep.d/luci-app-openclash <<-'EOF'
+	/etc/config/openclash
+	/etc/openclash/config/
+	/etc/openclash/custom/
+	/etc/openclash/proxy_provider/
+	/etc/openclash/rule_provider/
+	/etc/openclash/overwrite/
+	/etc/openclash/history/
+	/etc/openclash/game_rules/
+	EOF
+fi
+
+# 2. Repair corrupted/stale firmware-bundled OpenClash files carried over in
+#    /overlay from earlier 16 MiB truncated sysupgrades. Always copy from /rom
+#    rather than deleting through overlayfs (rm creates a whiteout that hides /rom).
+if [ -d "/rom$OC" ]; then
+	# 2a. Mihomo core: repair unconditionally if missing/non-executable or fails `-v`;
+	#     also refresh an older carried-over Meta core when the new image bundles a
+	#     newer one (skip refresh if user explicitly enabled Smart core mode).
+	if [ -x "/rom$OC/core/clash_meta" ]; then
+		restore_core=0
+		if [ ! -x "$OC/core/clash_meta" ] || ! "$OC/core/clash_meta" -v >/dev/null 2>&1; then
+			restore_core=1
+		elif [ "$(uci -q get openclash.config.smart_enable)" != "1" ] \
+			&& [ "/rom$OC/core/clash_meta" -nt "$OC/core/clash_meta" ]; then
+			restore_core=1
+		fi
+		if [ "$restore_core" -eq 1 ]; then
+			mkdir -p "$OC/core"
+			cp -p "/rom$OC/core/clash_meta" "$OC/core/clash_meta"
+			chmod 0755 "$OC/core/clash_meta"
+		fi
+	fi
+
+	# 2b. Geodata bundled in /rom: restore if missing or obviously truncated (<100 KiB).
+	for geo in Country.mmdb GeoSite.dat; do
+		[ -s "/rom$OC/$geo" ] || continue
+		geo_size=0
+		[ -f "$OC/$geo" ] && geo_size="$(wc -c < "$OC/$geo" 2>/dev/null || echo 0)"
+		if [ "${geo_size:-0}" -lt 102400 ]; then
+			cp -p "/rom$OC/$geo" "$OC/$geo"
+		fi
+	done
+
+	# 2c. China route sets under fw4: luci-openclash only checks for the header
+	#     `define china_ip_route`, so a truncated file can slip past and fail `nft -f`.
+	#     If the closing `add element` statement is missing, rebuild from /rom CIDRs.
+	if command -v fw4 >/dev/null 2>&1; then
+		if [ -s "/rom$OC/china_ip_route.ipset" ] \
+			&& ! grep -q '^add element inet fw4 china_ip_route ' "$OC/china_ip_route.ipset" 2>/dev/null; then
+			{
+				echo "define china_ip_route = {"
+				awk '!/^$/&&!/^#/{printf("    %s, \n",$0)}' "/rom$OC/china_ip_route.ipset"
+				echo "}"
+				echo "add set inet fw4 china_ip_route { type ipv4_addr; flags interval; auto-merge; }"
+				echo 'add element inet fw4 china_ip_route $china_ip_route'
+			} > /tmp/m28c_china_ip_route.list \
+				&& mv -f /tmp/m28c_china_ip_route.list "$OC/china_ip_route.ipset"
+		fi
+		if [ -s "/rom$OC/china_ip6_route.ipset" ] \
+			&& ! grep -q '^add element inet fw4 china_ip6_route ' "$OC/china_ip6_route.ipset" 2>/dev/null; then
+			{
+				echo "define china_ip6_route = {"
+				awk '!/^$/&&!/^#/{printf("    %s, \n",$0)}' "/rom$OC/china_ip6_route.ipset"
+				echo "}"
+				echo "add set inet fw4 china_ip6_route { type ipv6_addr; flags interval; auto-merge; }"
+				echo 'add element inet fw4 china_ip6_route $china_ip6_route'
+			} > /tmp/m28c_china_ip6_route.list \
+				&& mv -f /tmp/m28c_china_ip6_route.list "$OC/china_ip6_route.ipset"
+		fi
+	fi
+fi
+
+# 3. Ensure Tailscale's state directory (node identity & login session) is
+#    always preserved across sysupgrades.
+mkdir -p /lib/upgrade/keep.d
+if [ ! -f /lib/upgrade/keep.d/tailscale ] || ! grep -qx '/etc/tailscale/' /lib/upgrade/keep.d/tailscale; then
+	printf '/etc/tailscale/\n' >> /lib/upgrade/keep.d/tailscale
+fi
+
+# 4. Clear stale LuCI caches after sysupgrade so menus/routes reflect the new image.
+rm -rf /tmp/luci-indexcache /tmp/luci-indexcache.* /tmp/luci-modulecache
+
+exit 0

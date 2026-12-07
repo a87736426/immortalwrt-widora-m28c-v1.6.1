@@ -64,6 +64,19 @@ if [ -f feeds/packages/lang/rust/Makefile ]; then
   sed -i 's/download-ci-llvm=true/download-ci-llvm=false/g' feeds/packages/lang/rust/Makefile
 fi
 
+# Fix OpenClash 0.48.002 + Ruby 3.4 AST compatibility (vernesong/OpenClash#5354):
+# Ruby 3.4 emits INTEGER nodes for integer literals instead of LIT, causing custom
+# overwrite rules with numeric values (e.g. interval) to be rejected as unsafe.
+OC_YAML_RB="feeds/luci/applications/luci-app-openclash/root/usr/share/openclash/YAML.rb"
+if [ -f "$OC_YAML_RB" ] && grep -q 'OVERWRITE_NODES = %i\[' "$OC_YAML_RB" && ! grep -q '\bINTEGER\b' "$OC_YAML_RB"; then
+  sed -i 's/LIST LIT LVAR/INTEGER LIST LIT LVAR/' "$OC_YAML_RB"
+  if grep -q '\bINTEGER\b' "$OC_YAML_RB"; then
+    echo "==> Patched OpenClash YAML.rb OVERWRITE_NODES with INTEGER for Ruby 3.4"
+  else
+    echo "WARN: Could not patch OpenClash YAML.rb OVERWRITE_NODES (layout changed upstream)" >&2
+  fi
+fi
+
 # Bump Tailscale package to latest official stable release when newer and compatible
 # with ImmortalWrt's bundled Go toolchain (avoids "outdated version" warnings in Admin Console).
 TAILSCALE_VERSION="unknown"

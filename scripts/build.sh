@@ -94,6 +94,10 @@ require_disabled() {
 }
 
 require_enabled "CONFIG_TARGET_rockchip_armv8_DEVICE_widora_mangopi-m28c"
+if ! grep -Fxq "CONFIG_TARGET_KERNEL_PARTSIZE=64" .config; then
+  echo "GUARDRAIL FAIL: Expected CONFIG_TARGET_KERNEL_PARTSIZE=64 in .config" >&2
+  exit 1
+fi
 require_enabled "CONFIG_PACKAGE_kmod-aic8800-sdio"
 require_enabled "CONFIG_PACKAGE_aic8800-sdio-firmware"
 require_enabled "CONFIG_PACKAGE_qmodem"

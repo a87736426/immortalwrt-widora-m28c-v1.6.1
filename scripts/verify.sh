@@ -76,34 +76,37 @@ if [ "$GZIP_RC" -eq 2 ] && ! grep -qi "trailing garbage" "$GZIP_ERR"; then
   exit 1
 fi
 
-# Locate SquashFS superblock ("hsqs") dynamically without hardcoding partition offset
+# Verify MBR partition layout (64 MiB boot partition) and locate SquashFS superblock ("hsqs")
 SQFS_OFFSET="$(python3 - "$RAW_IMG" <<'PY'
-import sys
+import struct, sys
 
 path = sys.argv[1]
-magic = b"hsqs"
-chunk_size = 1024 * 1024
-offset = 0
 with open(path, "rb") as f:
-    while True:
-        chunk = f.read(chunk_size)
-        if not chunk:
-            break
-        # Align checks to 4 KiB boundaries to avoid false hits inside compressed kernel data
-        for pos in range(0, len(chunk), 4096):
-            if chunk[pos:pos+4] == magic:
-                print(offset + pos)
-                sys.exit(0)
-        offset += len(chunk)
-sys.exit(1)
+    mbr = f.read(512)
+    if len(mbr) < 512 or mbr[510:512] != b"\x55\xaa":
+        print("ERROR: Invalid MBR signature", file=sys.stderr)
+        sys.exit(1)
+    # MBR partition entries start at offset 446 (16 bytes each)
+    p1_lba, p1_sectors = struct.unpack("<II", mbr[446 + 8 : 446 + 16])
+    p2_lba, p2_sectors = struct.unpack("<II", mbr[462 + 8 : 462 + 16])
+    p1_mib = (p1_sectors * 512) // (1024 * 1024)
+    if p1_mib != 64:
+        print(f"ERROR: Expected 64 MiB boot partition, got {p1_mib} MiB (sectors={p1_sectors})", file=sys.stderr)
+        sys.exit(1)
+    p2_offset = p2_lba * 512
+    f.seek(p2_offset)
+    if f.read(4) != b"hsqs":
+        print(f"ERROR: Partition 2 at offset {p2_offset} does not start with SquashFS magic (hsqs)", file=sys.stderr)
+        sys.exit(1)
+    print(p2_offset)
 PY
-)"
+)" || SQFS_OFFSET=""
 
 if [ -z "$SQFS_OFFSET" ]; then
-  echo "VERIFY FAIL: Could not locate SquashFS superblock (hsqs) in raw image" >&2
+  echo "VERIFY FAIL: Invalid MBR layout or SquashFS superblock (hsqs) not found at partition 2" >&2
   exit 1
 fi
-echo "==> Found SquashFS at byte offset: $SQFS_OFFSET"
+echo "==> Verified 64 MiB boot partition and SquashFS at byte offset: $SQFS_OFFSET"
 
 SQFS_LIST="$TMP_DIR/sqfs.list"
 unsquashfs -o "$SQFS_OFFSET" -l "$RAW_IMG" > "$SQFS_LIST"
@@ -121,6 +124,8 @@ check_sqfs_has 'lib/modules/.+/aic8800_fdrv\.ko$'
 check_sqfs_has 'lib/firmware/aic8800'
 check_sqfs_has 'etc/board\.d/99-m28c$'
 check_sqfs_has 'etc/uci-defaults/99-m28c-defaults$'
+check_sqfs_has 'etc/uci-defaults/zz-m28c-sysupgrade$'
+check_sqfs_has 'lib/upgrade/keep\.d/tailscale$'
 check_sqfs_has 'etc/sysctl\.d/99-m28c-wwan0\.conf$'
 check_sqfs_has 'etc/hotplug\.d/usb/20-m28c-usb-wakeup$'
 check_sqfs_has 'etc/m28c-build-info$'
@@ -128,6 +133,9 @@ check_sqfs_has 'etc/m28c-build-info$'
 if [ "$VARIANT" = "full" ]; then
   check_sqfs_has 'usr/bin/uugamebooster$'
   check_sqfs_has 'etc/openclash/core/clash_meta$'
+  check_sqfs_has 'usr/lib/lua/luci/controller/openclash\.lua$'
+  check_sqfs_has 'usr/share/rpcd/acl\.d/luci-app-openclash\.json$'
+  check_sqfs_has 'usr/share/openclash/YAML\.rb$'
 fi
 
 echo "==> SquashFS content inspection PASSED ($(wc -l < "$SQFS_LIST") entries, $(wc -l < "$MANIFEST") packages)"
