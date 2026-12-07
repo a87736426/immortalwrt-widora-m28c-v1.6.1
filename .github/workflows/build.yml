@@ -2,8 +2,8 @@ name: Build M28C Firmware
 
 on:
   schedule:
-    # Weekly build every Sunday 02:00 Asia/Shanghai (Saturday 18:00 UTC)
-    - cron: '0 18 * * 6'
+    # Weekly build every Sunday 02:23 Asia/Shanghai (Saturday 18:23 UTC; off-hour minute avoids :00 queue spikes)
+    - cron: '23 18 * * 6'
   workflow_dispatch:
     inputs:
       variant:
@@ -51,25 +51,38 @@ env:
 jobs:
   plan:
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
     outputs:
       variants: ${{ steps.set-matrix.outputs.variants }}
       date_stamp: ${{ steps.set-matrix.outputs.date_stamp }}
       tag_name: ${{ steps.set-matrix.outputs.tag_name }}
     steps:
       - id: set-matrix
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VARIANT_IN: ${{ inputs.variant || 'all' }}
+          BRANCH_IN: ${{ inputs.immortalwrt_branch || 'openwrt-25.12' }}
         run: |
-          VARIANT_IN="${{ inputs.variant || 'all' }}"
           if [ "$VARIANT_IN" = "all" ]; then
             echo 'variants=["lite","full"]' >> "$GITHUB_OUTPUT"
           else
             echo "variants=[\"${VARIANT_IN}\"]" >> "$GITHUB_OUTPUT"
           fi
           DATE_STAMP="$(date '+%Y%m%d')"
-          TIME_STAMP="$(date '+%H%M')"
-          BRANCH_IN="${{ inputs.immortalwrt_branch || 'openwrt-25.12' }}"
           VER_SHORT="${BRANCH_IN#openwrt-}"
+          BASE_TAG="m28c-${VER_SHORT}-${DATE_STAMP}-weekly"
+          EXISTING_TAGS="$(gh api "repos/${GITHUB_REPOSITORY}/git/matching-refs/tags/${BASE_TAG}" --jq '.[].ref | sub("^refs/tags/"; "")' 2>/dev/null || true)"
+          TAG_NAME="$BASE_TAG"
+          if printf '%s\n' "$EXISTING_TAGS" | grep -Fxq "$TAG_NAME"; then
+            n=2
+            while printf '%s\n' "$EXISTING_TAGS" | grep -Fxq "${BASE_TAG}.${n}"; do
+              n=$((n + 1))
+            done
+            TAG_NAME="${BASE_TAG}.${n}"
+          fi
           echo "date_stamp=${DATE_STAMP}" >> "$GITHUB_OUTPUT"
-          echo "tag_name=${VER_SHORT}-${DATE_STAMP}-${TIME_STAMP}" >> "$GITHUB_OUTPUT"
+          echo "tag_name=${TAG_NAME}" >> "$GITHUB_OUTPUT"
 
   build:
     needs: plan
