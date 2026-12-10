@@ -103,9 +103,19 @@ require_enabled "CONFIG_PACKAGE_aic8800-sdio-firmware"
 require_enabled "CONFIG_PACKAGE_qmodem"
 require_enabled "CONFIG_PACKAGE_qmodem_INCLUDE_vendor-qmi-wwan"
 require_enabled "CONFIG_PACKAGE_kmod-qmi_wwan_q"
+# FM350-GL AT-port polling fix (sms_tool_q; at_tool=1 is set in uci-defaults)
+require_enabled "CONFIG_PACKAGE_sms-tool_q"
+# OAF / application-aware behavior management
+require_enabled "CONFIG_PACKAGE_luci-app-oaf"
+require_enabled "CONFIG_PACKAGE_appfilter"
+require_enabled "CONFIG_PACKAGE_kmod-oaf"
+# LuCI themes: Argon (default) + Vantage + 3 newly added
 require_enabled "CONFIG_PACKAGE_luci-theme-argon"
 require_enabled "CONFIG_PACKAGE_luci-theme-vantage"
 require_enabled "CONFIG_PACKAGE_luci-app-vantage"
+require_enabled "CONFIG_PACKAGE_luci-theme-material"
+require_enabled "CONFIG_PACKAGE_luci-theme-bootstrap"
+require_enabled "CONFIG_PACKAGE_luci-theme-footstrap"
 
 if [ "$VARIANT" = "full" ]; then
   require_enabled "CONFIG_PACKAGE_luci-app-openclash"

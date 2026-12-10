@@ -44,11 +44,32 @@ printf '\nsrc-git qmodem %s;%s\n' "$QMODEM_REPO" "$QMODEM_REF" >> feeds.conf
 ./scripts/feeds install -a
 ./scripts/feeds install -a -f -p qmodem
 
-# Install latest upstream LuCI themes (Argon, Vantage) cleanly under package/custom-themes.
+# Install latest upstream LuCI themes cleanly under package/custom-themes.
+# Default: Argon. Extra selectable themes: Vantage, Material, Bootstrap, Footstrap.
 rm -rf package/feeds/luci/luci-theme-argon package/custom-themes
 mkdir -p package/custom-themes
 git clone --depth=1 https://github.com/jerrykuku/luci-theme-argon.git package/custom-themes/luci-theme-argon
 git clone --depth=1 https://github.com/anothaDev/luci-theme-vantage.git package/custom-themes/vantage
+# Extra official LuCI themes (pinned to the 25.12 branch so they build against this tree).
+for theme in material bootstrap footstrap; do
+  git clone --depth=1 --branch openwrt-25.12 --single-branch \
+    "https://github.com/immortalwrt/luci.git" "package/custom-themes/luci-src-${theme}" >/dev/null 2>&1 || \
+  git clone --depth=1 "https://github.com/immortalwrt/luci.git" "package/custom-themes/luci-src-${theme}"
+  mkdir -p "package/custom-themes/luci-theme-${theme}"
+  cp -a "package/custom-themes/luci-src-${theme}/themes/luci-theme-${theme}/." "package/custom-themes/luci-theme-${theme}/"
+  rm -rf "package/custom-themes/luci-src-${theme}"
+done
+
+# OAF / OpenAppFilter (application-aware behavior management).
+# Clone the three source packages directly so they do not depend on a remote apk feed.
+rm -rf package/custom-packages/OpenAppFilter
+git clone --depth=1 https://github.com/destan19/OpenAppFilter.git package/custom-packages/OpenAppFilter
+# Move OAF packages to the top level of custom-packages so feeds/make can see them.
+for p in oaf open-app-filter luci-app-oaf; do
+  [ -d "package/custom-packages/OpenAppFilter/$p" ] && \
+    cp -a "package/custom-packages/OpenAppFilter/$p" "package/custom-packages/$p"
+done
+rm -rf package/custom-packages/OpenAppFilter
 
 # Sparse-checkout NetEase UU Game Booster packages (fw4/nftables compatible)
 # without pulling the entire third-party feed.

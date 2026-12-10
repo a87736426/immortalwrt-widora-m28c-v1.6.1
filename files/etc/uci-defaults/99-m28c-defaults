@@ -32,6 +32,8 @@ if [ "$(uci -q get system.@system[0]._m28c_init)" != "1" ]; then
 	# RK3528 lacks hardware flow offloading, and software flow offloading /
 	# FullCone can bypass mangle/fwmark policy routing (breaking OpenClash,
 	# Tailscale, or UU Game Booster tunnels). Keep them off by default.
+	# OAF is netfilter-based and also needs the plain (non-offloaded) path so
+	# application identification actually takes effect.
 	uci -q set firewall.@defaults[0].flow_offloading='0'
 	uci -q set firewall.@defaults[0].flow_offloading_hw='0'
 	uci -q set firewall.@defaults[0].fullcone='0'
@@ -39,6 +41,18 @@ if [ "$(uci -q get system.@system[0]._m28c_init)" != "1" ]; then
 	# Mark initialized so preserved-config sysupgrades will not reset user choices
 	uci -q set system.@system[0]._m28c_init='1'
 	uci commit
+fi
+
+# 3. FM350-GL AT-port fix — applied on EVERY boot/sysupgrade (outside the
+#    one-time block) so upgrading from an older firmware always corrects it.
+#    tom_modem polling intermittently cross-talks on the FM350 AT port, making
+#    the modem show signal but stay disconnected ("NO"). sms_tool_q polling
+#    (at_tool=1) is the upstream-verified fix (FUjr/QModem issue #179).
+#    pdp_index must stay at the upstream default (0): do NOT force it to 1
+#    (that yields no IP), and do not carry stale PDP contexts over from old builds.
+if uci -q get qmodem.main >/dev/null 2>&1; then
+	uci -q set qmodem.main.at_tool='1'
+	uci -q commit qmodem
 fi
 
 exit 0
