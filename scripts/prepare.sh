@@ -29,6 +29,13 @@ fi
 
 cd "$WORK_DIR"
 
+# Upstream 25.12 ships an RK3568-only PCIe3 PHY firmware patch whose hunk no
+# longer applies cleanly against kernel 6.12.121 (Hunk #4 FAILED). RK3568 is a
+# different SoC than the M28C's RK3528, and M28C has no PCIe modem slot, so this
+# patch is irrelevant here. Drop it so the kernel builds again. Safe to no-op
+# if upstream later fixes/removes the patch.
+rm -f target/linux/rockchip/patches-6.12/700-phy-rockchip-snps-pcie3-rk3568-update-fw-when-init.patch
+
 # On GitHub Actions runners (outside China), drop China mirrors to avoid download stalls.
 if [ "${GITHUB_ACTIONS:-false}" = "true" ] && [ -f scripts/projectsmirrors.json ]; then
   jq 'walk(if type == "array" then map(select(test("cn|china|tuna|ustc|aliyun|tencent|bfsu|nju"; "i") | not)) else . end)' \
