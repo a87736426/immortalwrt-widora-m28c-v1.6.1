@@ -63,16 +63,13 @@ cp -a /tmp/m28c-uu-src/uugamebooster /tmp/m28c-uu-src/luci-app-uugamebooster pac
 rm -rf /tmp/m28c-uu-src
 
 # OAF / OpenAppFilter (application-aware behavior management).
-# Placed AFTER the UU block above, which does `rm -rf package/custom-packages`.
-# Clone the three source packages directly so they do not depend on a remote apk feed.
+# kmod-oaf + appfilter come from the official ImmortalWrt 25.12 packages feed
+# (net/open-app-filter) which is already installed by `feeds install -a` and is
+# adapted to this buildroot/kernel. Only the LuCI front-end is added here:
+# destan19's own oaf/Makefile has a `PKG_AUTOLOAD` directive that creates a
+# kconfig self-dependency on newer buildroots, so we deliberately do NOT copy it.
 git clone --depth=1 https://github.com/destan19/OpenAppFilter.git /tmp/m28c-oaf-src
-# Fix kconfig self-recursive dependency on newer buildroots: `PKG_AUTOLOAD:=oaf`
-# emits a bogus `select PACKAGE_kmod-oaf` on the kmod itself. The autoload
-# directive belongs to package-level Makefiles, not the KernelPackage definition.
-sed -i '/^PKG_AUTOLOAD:=oaf$/d' /tmp/m28c-oaf-src/oaf/Makefile
-for p in oaf open-app-filter luci-app-oaf; do
-  [ -d "/tmp/m28c-oaf-src/$p" ] && cp -a "/tmp/m28c-oaf-src/$p" "package/custom-packages/$p"
-done
+cp -a /tmp/m28c-oaf-src/luci-app-oaf package/custom-packages/luci-app-oaf
 rm -rf /tmp/m28c-oaf-src
 
 # Safety net: disable Rust CI LLVM prebuilt download if any custom package pulls rust/host.
