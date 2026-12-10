@@ -66,6 +66,10 @@ rm -rf /tmp/m28c-uu-src
 # Placed AFTER the UU block above, which does `rm -rf package/custom-packages`.
 # Clone the three source packages directly so they do not depend on a remote apk feed.
 git clone --depth=1 https://github.com/destan19/OpenAppFilter.git /tmp/m28c-oaf-src
+# Fix kconfig self-recursive dependency on newer buildroots: `PKG_AUTOLOAD:=oaf`
+# emits a bogus `select PACKAGE_kmod-oaf` on the kmod itself. The autoload
+# directive belongs to package-level Makefiles, not the KernelPackage definition.
+sed -i '/^PKG_AUTOLOAD:=oaf$/d' /tmp/m28c-oaf-src/oaf/Makefile
 for p in oaf open-app-filter luci-app-oaf; do
   [ -d "/tmp/m28c-oaf-src/$p" ] && cp -a "/tmp/m28c-oaf-src/$p" "package/custom-packages/$p"
 done
